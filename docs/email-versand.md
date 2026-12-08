@@ -31,6 +31,25 @@ SHA-256-Hash in D1 gespeichert und nach 24 Stunden ungültig. Passwortkonten kö
 nach der E-Mail-Bestätigung anmelden. Ein Anmeldeversuch mit korrektem Passwort und noch
 unbestätigter Adresse sendet einen neuen Bestätigungslink.
 
+## Begrüßung des Core-Teams: `scripts/core-team-mail.mjs`
+
+Einmalige Mail „Willkommen im Core-Team von JNSW.DE“ (Vorlage `coreTeamWelcomeEmail` in
+`app/mail-message.ts`, gleiche Gestaltung wie die Bestätigungsmail) mit Knopf zur Leads-App
+`https://leads.jnsw.de/leads/app` und der Erklärung der Anmeldung per Cloudflare-Access-Code
+(30 Tage angemeldet). Empfänger stehen nur im Aufruf, nie im Repo; das Skript loggt nur
+„gesendet an n/m“. Braucht Node 24.
+
+```bash
+# Vorschau: schreibt /tmp/core-team-mail.html, sendet nichts
+node scripts/core-team-mail.mjs --an anna@example.org:Anna --an ben@example.org
+# Senden (nur nach Freigabe)
+node scripts/core-team-mail.mjs --an anna@example.org:Anna --an ben@example.org --senden
+```
+
+Secrets `CLOUDFLARE_ACCOUNT_ID` und `CLOUDFLARE_EMAIL_API_TOKEN` (Token nur mit dem Recht für
+Email Sending) kommen aus der Umgebung, sonst aus `~/.config/jnsw.de/mail.env` (Zeilen
+`NAME=wert`, außerhalb des Repos; anderer Pfad mit `--env`). Absender ist `service@jnsw.de`.
+
 ## Mail-Eingang: `worker/mail-eingang.ts`
 
 Eigener Worker (`wrangler.mail-eingang.jsonc`) mit `email()`- und `scheduled()`-Handler:
