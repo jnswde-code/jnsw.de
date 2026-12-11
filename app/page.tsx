@@ -6,9 +6,9 @@ import { SiteNav } from "./SiteNav";
 import { ToolsExperience } from "./tools/ToolsExperience";
 
 export const metadata: Metadata = {
-  title: "Persönliche Projektplattform | JNSW.DE",
+  title: "Digitale Anfrage-, Termin- & Kundenprozesse | JNSW.DE",
   description:
-    "Übersicht meiner digitalen Werkzeuge, Case Studies und Hintergründe zur Entwicklung.",
+    "Strukturierte Websites, Terminstrecken und maßgeschneiderte Klick-Konzepte für KMU am Niederrhein und in NRW.",
 };
 
 export const dynamic = "force-dynamic";
@@ -24,29 +24,29 @@ export default async function Home() {
       <section className="hero" id="top">
         <div className="hero-grid">
           <p className="eyebrow">
-            JNSW.DE / Persönliche Projektplattform
+            JNSW.DE / Digitale Lösungen · Niederrhein / NRW
             <br />
-            Digitale Werkzeuge und KI-gestützte Entwicklung
+            Anfrage-, Termin- &amp; Kundenprozesse für KMU
           </p>
           <h1>
-            Kleine Werkzeuge.
+            Digitale Prozesse.
             <br />
-            Klar <em>erklärt.</em>
+            Klar <em>umgesetzt.</em>
             <span>.</span>
           </h1>
           <div className="hero-note">
             <p>
-              Ich baue digitale Werkzeuge für konkrete Aufgaben und dokumentiere die Entscheidungen
-              dabei nachvollziehbar.
+              Ich entwickle strukturierte Websites, Terminstrecken und maßgeschneiderte
+              Klick-Konzepte für kleine und mittlere Betriebe – in Tagen statt Monaten.
             </p>
-            <a href="#tools">Tools ansehen →</a>
+            <a href="#informationen">Leistungen &amp; Prozesscheck →</a>
           </div>
         </div>
         <div className="hero-footer">
           <span>© 2026 JNSW.DE</span>
-          <span>Berlin / Germany</span>
-          <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>
-          <a href="https://github.com/jnswde-ctrl" target="_blank" rel="noreferrer">
+          <span>Niederrhein / NRW</span>
+          <a href="mailto:hello@jnsw.de?subject=20-Min-Prozesscheck">hello@jnsw.de</a>
+          <a href="https://github.com/jnswde-code" target="_blank" rel="noreferrer">
             GitHub
           </a>
         </div>
@@ -63,7 +63,10 @@ export default async function Home() {
             <h2 id="projects-title">
               Projekte, die ich <em>baue.</em>
             </h2>
-            <p>Werkzeuge und Case Studies mit Problem, Nutzen und belegtem Stand.</p>
+            <p>
+              Werkzeuge und Fallstudien mit Problem, Nutzen und belegtem Stand –{" "}
+              <Link href="/projekte">alle Projekte ansehen →</Link>
+            </p>
           </div>
         </div>
         <div className="projects">
@@ -101,10 +104,7 @@ export default async function Home() {
             <h2 id="tools-title">
               Werkzeuge für <em>klare</em> Aufgaben.
             </h2>
-            <p>
-              Eine PDF-Werkbank, die lokal im Browser arbeitet, dazu zwei Prototypen und eine
-              Support-KI mit Konto.
-            </p>
+            <p>Die PDF-Werkbank läuft vollständig lokal im Browser – ohne Upload und ohne Konto.</p>
           </div>
         </div>
         <ToolsExperience />
@@ -116,16 +116,27 @@ export default async function Home() {
         aria-labelledby="information-title"
       >
         <div className="platform-heading">
-          <p className="eyebrow">03 / Informationen</p>
+          <p className="eyebrow">03 / Informationen &amp; Pakete</p>
           <div>
             <h2 id="information-title">
-              Was ich baue, <em>verständlich</em> machen.
+              Klarer Scope, <em>feste</em> Stufen.
             </h2>
             <p>
-              Hintergründe zu Entscheidung und Umsetzung stehen bisher in der Case Study zur
-              PDF-Werkbank.
+              Ablauf in 3 Schritten: 1. 20-Min-Prozesscheck → 2. Klares Paket oder bezahltes
+              7-Tage-Klick-Konzept → 3. Umsetzung mit festem Termin und optionaler Pflege.
             </p>
-            <Link href="/projekte/pdf-tool">Zur PDF-Fallstudie →</Link>
+            <div className="services">
+              <span>Web-Visitenkarte / Onepager · ab 950 € netto</span>
+              <span>KMU- / Praxis-Website · ab 2.400 € netto</span>
+              <span>Relaunch + Terminstrecke · ab 3.900 € netto</span>
+              <span>Klick-Konzept &amp; Scope · 950–1.400 € netto</span>
+              <span>Pflege &amp; Betrieb · ab 79 € / Monat</span>
+              <span>
+                <a href="mailto:hello@jnsw.de?subject=20-Min-Prozesscheck">
+                  20-Min-Prozesscheck anfragen →
+                </a>
+              </span>
+            </div>
           </div>
         </div>
       </section>
@@ -138,9 +149,9 @@ export default async function Home() {
       </section>
       <footer className="site-footer platform-footer">
         <span>© 2026 JNSW.DE</span>
-        <span>Persönliche Projektplattform</span>
-        <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>
-        <a href="https://github.com/jnswde-ctrl" target="_blank" rel="noreferrer">
+        <span>Niederrhein / NRW</span>
+        <a href="mailto:hello@jnsw.de?subject=20-Min-Prozesscheck">hello@jnsw.de</a>
+        <a href="https://github.com/jnswde-code" target="_blank" rel="noreferrer">
           GitHub
         </a>
       </footer>

@@ -100,7 +100,7 @@ export function SiteNav() {
       </div>
       <span className="nav-aside">
         <span className="availability">
-          <i /> Persönliche Projektplattform
+          <i /> Niederrhein / NRW
         </span>
         <ThemeToggle />
       </span>

@@ -23,6 +23,12 @@ export default function ProjectsPage() {
           </h1>
           <div className="case-study-intro">
             <p>Case Studies zeigen Problem, Entscheidung und Umsetzung – nicht nur das Ergebnis.</p>
+            <a
+              className="button button-primary"
+              href="mailto:hello@jnsw.de?subject=20-Min-Prozesscheck"
+            >
+              20-Min-Prozesscheck anfragen →
+            </a>
           </div>
         </div>
       </section>

@@ -4,7 +4,7 @@ import { ToolsExperience } from "./ToolsExperience";
 
 export const metadata: Metadata = {
   title: "Tools für konkrete Aufgaben | JNSW.DE",
-  description: "Meine digitalen Werkzeuge: PDF-Werkbank, Prototypen und Support-KI mit Konto.",
+  description: "Digitale Werkzeuge von JNSW.DE: PDF-Werkbank lokal im Browser und ohne Konto.",
 };
 
 export default function ToolsPage() {
@@ -24,8 +24,7 @@ export default function ToolsPage() {
           <span>.</span>
         </h1>
         <p className="tools-lead">
-          Eine Übersicht meiner Werkzeuge. Manche arbeiten lokal im Browser, andere sind Prototypen
-          oder erfordern ein Konto.
+          Die PDF-Werkbank arbeitet vollständig lokal im Browser – ohne Upload und ohne Konto.
         </p>
       </div>
       <ToolsExperience />
