@@ -28,7 +28,7 @@ UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
 
 ## Superadmin & Vertrauliche Dokumente
 
-Für vertrauliche Geschäfts- und Planungsunterlagen (z. B. Businesspläne, Insolvenz-/Rechtsunterlagen) steht unter `/community/dokumente` ein geschützter Tresor (`noindex`) bereit:
+Für vertrauliche Geschäfts- und Planungsunterlagen (z. B. Businesspläne, Insolvenz-/Rechtsunterlagen) steht unter `/admin` (sowie `/admin/dokumente`) ein eigener geschützter Superadmin-Zugang (`noindex`) unabhängig vom Community-Bereich bereit:
 
 - **Speicherort:** PDFs (bis 10 MB) werden gechunkt in D1 (`admin_documents` und `admin_document_chunks`) abgelegt — **niemals** im öffentlichen Git-Repository.
 - **Zugriff:** Ausschließlich aktive Konten mit `role = 'superadmin'`; alle Endpunkte (`/api/admin/documents`, `/api/admin/documents/:id`) setzen `Cache-Control: private, no-store` und `X-Robots-Tag: noindex, nofollow`.
