@@ -2,7 +2,15 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { SiteNav } from "./SiteNav";
 
-export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
+export function LegalPage({
+  title,
+  banner,
+  children,
+}: {
+  title: string;
+  banner?: string;
+  children: ReactNode;
+}) {
   return (
     <main className="subpage">
       <section className="subpage-hero">
@@ -13,10 +21,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
             {title}
             <span>.</span>
           </h1>
-          <p className="legal-banner">
-            Entwurf – Pflichtangaben vor aktiver Vermarktung noch vollständig zu ergänzen und
-            rechtlich zu prüfen.
-          </p>
+          {banner ? <p className="legal-banner">{banner}</p> : null}
           <article className="legal-layout">{children}</article>
         </div>
         <footer className="subpage-footer">

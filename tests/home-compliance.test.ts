@@ -32,12 +32,21 @@ test("renders startup home page with matching nav anchors, legal links, and no l
   }
 });
 
-test("marks legal draft pages explicitly as incomplete drafts", () => {
+test("renders legal pages with required provider details and no leftover placeholders", () => {
   const impressumHtml = renderToStaticMarkup(createElement(ImpressumPage));
   const datenschutzHtml = renderToStaticMarkup(createElement(DatenschutzPage));
-  assert.match(impressumHtml, /Entwurf/);
+  assert.doesNotMatch(impressumHtml, /Entwurf/);
+  assert.doesNotMatch(impressumHtml, /\[/);
+  assert.match(impressumHtml, /Jonas Wrede/);
+  assert.match(impressumHtml, /Bozener Straße 5/);
+  assert.match(impressumHtml, /41063 Mönchengladbach/);
+  assert.match(impressumHtml, /jnswde@icloud\.com/);
   assert.match(impressumHtml, /§ 5 DDG/);
-  assert.match(datenschutzHtml, /Entwurf/);
+
+  assert.doesNotMatch(datenschutzHtml, /Entwurf/);
+  assert.doesNotMatch(datenschutzHtml, /\[/);
+  assert.match(datenschutzHtml, /Jonas Wrede/);
+  assert.match(datenschutzHtml, /41063 Mönchengladbach/);
   assert.match(datenschutzHtml, /DSGVO/);
 });
 

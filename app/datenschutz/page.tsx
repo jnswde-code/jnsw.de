@@ -3,7 +3,7 @@ import { LegalPage } from "../LegalPage";
 
 export const metadata: Metadata = {
   title: "Datenschutz | JNSW.DE",
-  robots: { index: false, follow: false },
+  description: "Datenschutzhinweise gemäß DSGVO für den Besuch und die Nutzung von JNSW.DE.",
 };
 
 export default function DatenschutzPage() {
@@ -11,23 +11,25 @@ export default function DatenschutzPage() {
     <LegalPage title="Datenschutz">
       <h2>1. Verantwortlicher und Kontakt</h2>
       <p>
-        [Name und ladungsfähige Anschrift entsprechend dem Impressum ergänzen], E-Mail:{" "}
-        <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>.
+        Jonas Wrede, Bozener Straße 5, 41063 Mönchengladbach, Deutschland, E-Mail:{" "}
+        <a href="mailto:jnswde@icloud.com">jnswde@icloud.com</a> (Projektkontakt:{" "}
+        <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>).
       </p>
 
       <h2>2. Hosting und Serverprotokolle</h2>
       <p>
         Diese Website wird über Cloudflare Workers (Cloudflare Germany GmbH / Cloudflare, Inc.)
         ausgeliefert. Bei jedem Aufruf werden technisch erforderliche Verbindungsdaten (z. B.
-        IP-Adresse, Zeitpunkt, aufgerufene URL) verarbeitet. Rechtsgrundlage, AVV und genaue
-        Speicherdauer sind vor aktiver Vermarktung final zu prüfen und zu dokumentieren.
+        IP-Adresse, Zeitpunkt, aufgerufene URL) zur sicheren Bereitstellung verarbeitet (Art. 6 Abs.
+        1 lit. f DSGVO).
       </p>
 
       <h2>3. Kontaktaufnahme per E-Mail</h2>
       <p>
-        Wenn Sie uns per E-Mail (<a href="mailto:hello@jnsw.de">hello@jnsw.de</a>) eine Anfrage
-        senden, verarbeiten wir Ihre Angaben zur Bearbeitung der Anfrage und möglicher Rückfragen
-        (Art. 6 Abs. 1 lit. b bzw. f DSGVO).
+        Wenn Sie uns per E-Mail (<a href="mailto:jnswde@icloud.com">jnswde@icloud.com</a> oder{" "}
+        <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>) eine Anfrage senden, verarbeiten wir Ihre
+        Angaben zur Bearbeitung der Anfrage und möglicher Rückfragen (Art. 6 Abs. 1 lit. b bzw. f
+        DSGVO).
       </p>
 
       <h2>4. Lokale Werkzeuge &amp; Darstellung</h2>
