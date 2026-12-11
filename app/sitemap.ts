@@ -6,9 +6,6 @@ const publicRoutes = [
   "/tools/pdf-zusammenfuegen",
   "/projekte",
   "/projekte/pdf-tool",
-  "/projekte/jw-dev",
-  "/informationen",
-  "/community",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
