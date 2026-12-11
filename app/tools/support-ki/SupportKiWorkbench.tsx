@@ -115,7 +115,7 @@ export function SupportKiWorkbench() {
 
   return (
     <section className="support-ki-tool" aria-labelledby="support-ki-tool-title" ref={rootRef}>
-      <p className="eyebrow">Support-KI / SimpliSan</p>
+      <p className="eyebrow">Support-KI / Assistent</p>
       <h3 id="support-ki-tool-title">Chat & Anruf mit dem Support-Assistenten</h3>
       <p>
         Verbindet dich live mit dem Support-KI-Agenten. Ohne laufenden Agenten auf der Gegenseite

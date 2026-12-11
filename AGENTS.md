@@ -2,9 +2,9 @@
 
 ## Projektzweck
 
-JNSW.DE ist meine persönliche Projektplattform für praktische digitale Werkzeuge und nachvollziehbare KI-gestützte Entwicklung. Im Vordergrund steht der Nutzen für konkrete Aufgaben, nicht die Technik dahinter.
+JNSW.DE ist das Startup- und B2B-Aushängeschild für digitale Anfrage-, Termin- und Kundenprozesse für kleine und mittlere Betriebe (Niederrhein / NRW).
 
-Die öffentliche Haupterfahrung ist eine zusammenhängende deutschsprachige One-Page-Plattform unter `/`. Projekte, Tools, Informationen und Community sind Scroll-Abschnitte derselben Seite. Das feste Menü fokussiert diese Abschnitte per Smooth-Scroll ohne Seitenwechsel. Detailrouten wie `/tools/pdf-zusammenfuegen` und `/projekte/pdf-tool` bleiben als direkte Einstiege für einzelne Produkte und Case Studies bestehen; `/projekte/jw-dev` ist im Code angelegt und noch nicht veröffentlicht.
+Die öffentliche Haupterfahrung ist eine zusammenhängende deutschsprachige One-Page-Plattform unter `/` mit den Abschnitten `top`, `problem`, `ueber-uns`, `leistungen`, `ablauf`, `faq` und `kontakt` (Hauptnavigation auf `ueber-uns`, `leistungen`, `ablauf`, `kontakt`). Das feste Menü fokussiert diese Abschnitte per Smooth-Scroll ohne Seitenwechsel. Detail- und Pflichtrouten wie `/impressum`, `/datenschutz`, `/tools/pdf-zusammenfuegen` und `/projekte` bleiben separat erreichbar; ältere interne Routen (`/community`, `/projekte/jw-dev`) sind nicht Teil der öffentlichen Hauptnavigation und mit `noindex` versehen.
 
 Zusätzlich existiert eine Backend-Grundlage für Benutzerkonten, Sitzungen und Administration. Eine sichtbare Login-, Profil- oder Admin-Oberfläche ist noch nicht vorhanden.
 
@@ -67,7 +67,7 @@ npm run db:generate
 - Seiten und Layouts verwenden den Next.js App Router unter `app/`.
 - Die Plattformstartseite in `app/page.tsx` ist die primäre öffentliche Navigationserfahrung.
 - Gemeinsame Navigation liegt in `app/SiteNav.tsx`. Sie verwendet Abschnittsanker und darf auf der Startseite keine Routenwechsel auslösen.
-- Abschnitts-IDs und Menüpunkte bleiben synchron: `top`, `projekte`, `tools`, `informationen`, `community`.
+- Abschnitts-IDs und Menüpunkte bleiben synchron: `top`, `ueber-uns`, `leistungen`, `ablauf`, `kontakt`.
 - Direkte Detailrouten ergänzen die Plattform, ersetzen aber nicht die Scroll-Navigation.
 - Serverseitige API-Endpunkte liegen als Route Handler unter `app/api/`.
 - Datenbankzugriffe werden in `db/` gekapselt; das zentrale Schema liegt in `db/schema.ts`.

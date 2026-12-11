@@ -6,10 +6,13 @@ import { themeInitScript } from "./theme";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://jnsw.de"),
-  title: "JNSW.DE — Persönliche Projektplattform",
+  title: "JNSW.DE — Digitale Anfrage-, Termin- & Kundenprozesse für KMU",
   description:
-    "Meine digitalen Werkzeuge, Case Studies und Hintergründe zu KI-gestützter Entwicklung.",
-  openGraph: { title: "JNSW.DE — Persönliche Projektplattform", images: ["/og.png"] },
+    "Schlanke Websites, digitale Terminstrecken und klickbare Tool-Konzepte für kleine und mittlere Betriebe am Niederrhein und in NRW – in Tagen statt Monaten.",
+  openGraph: {
+    title: "JNSW.DE — Digitale Anfrage-, Termin- & Kundenprozesse für KMU",
+    images: ["/og.png"],
+  },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
