@@ -2,10 +2,11 @@ import { asc, desc, eq } from "drizzle-orm";
 import { getDb } from ".";
 import {
   type AdminDocumentCategory,
+  type AdminVaultContentType,
   computeSha256Hex,
   decodeDocumentChunks,
   encodeDocumentChunks,
-  sanitizePdfFileName,
+  sanitizeAssetFileName,
 } from "./admin-documents-codec";
 import { adminDocumentChunks, adminDocuments } from "./schema";
 
@@ -21,14 +22,16 @@ export async function createAdminDocument(input: {
   category: AdminDocumentCategory;
   summary: string;
   fileName: string;
+  contentType?: AdminVaultContentType;
   bytes: Uint8Array;
 }): Promise<AdminDocumentSummary> {
   const db = getDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
+  const contentType: AdminVaultContentType = input.contentType ?? "application/pdf";
   const chunks = encodeDocumentChunks(input.bytes);
   const sha256 = await computeSha256Hex(input.bytes);
-  const safeFileName = sanitizePdfFileName(input.fileName);
+  const safeFileName = sanitizeAssetFileName(input.fileName, contentType);
 
   const [document] = await db
     .insert(adminDocuments)
@@ -39,7 +42,7 @@ export async function createAdminDocument(input: {
       category: input.category,
       summary: input.summary,
       fileName: safeFileName,
-      contentType: "application/pdf",
+      contentType,
       size: input.bytes.length,
       chunkCount: chunks.length,
       sha256,

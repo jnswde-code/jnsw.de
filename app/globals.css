@@ -1235,7 +1235,7 @@ footer {
     monospace;
   text-transform: uppercase;
 }
-.application-list button {
+.application-list button:not(.community-button) {
   align-self: start;
   border: 1px solid var(--line);
   background: transparent;

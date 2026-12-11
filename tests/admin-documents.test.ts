@@ -6,8 +6,12 @@ import { createRoot, type Root } from "react-dom/client";
 import {
   computeSha256Hex,
   decodeDocumentChunks,
+  detectVaultAssetType,
   encodeDocumentChunks,
+  isMp4MagicHeader,
   isPdfMagicHeader,
+  parseByteRange,
+  sanitizeAssetFileName,
   sanitizePdfFileName,
 } from "../db/admin-documents-codec.ts";
 import { CommunityAccount } from "../app/community/CommunityAccount.tsx";
@@ -43,10 +47,25 @@ test("chunks and decodes binary payloads across multiple D1 chunks", () => {
   assert.throws(() => decodeDocumentChunks(chunks, payload.length - 1), /Corrupted/);
 });
 
-test("validates PDF magic bytes and sanitizes filenames", () => {
+test("validates PDF and MP4 magic bytes, filenames, and HTTP byte ranges", () => {
   assert.equal(isPdfMagicHeader(new TextEncoder().encode("%PDF-1.7\n")), true);
   assert.equal(isPdfMagicHeader(new TextEncoder().encode("<html>nope</html>")), false);
   assert.equal(isPdfMagicHeader(new Uint8Array([0x25, 0x50])), false);
+
+  const mp4Header = new Uint8Array([
+    0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32,
+  ]);
+  assert.equal(isMp4MagicHeader(mp4Header), true);
+  assert.equal(isMp4MagicHeader(new TextEncoder().encode("%PDF-1.7")), false);
+  assert.equal(detectVaultAssetType("demo.mp4", "video/mp4", mp4Header), "video/mp4");
+  assert.equal(
+    detectVaultAssetType("plan.pdf", "application/pdf", new TextEncoder().encode("%PDF-1.4")),
+    "application/pdf",
+  );
+  assert.equal(
+    detectVaultAssetType("fake.mp4", "video/mp4", new TextEncoder().encode("nope")),
+    null,
+  );
 
   assert.equal(
     sanitizePdfFileName("../geheim/Businessplan 2026:Start?.PDF"),
@@ -54,6 +73,13 @@ test("validates PDF magic bytes and sanitizes filenames", () => {
   );
   assert.equal(sanitizePdfFileName("notiz"), "notiz.pdf");
   assert.equal(sanitizePdfFileName("   "), "dokument.pdf");
+  assert.equal(sanitizeAssetFileName("demo clip", "video/mp4"), "demo-clip.mp4");
+
+  assert.deepEqual(parseByteRange("bytes=0-1", 1000), { start: 0, end: 1 });
+  assert.deepEqual(parseByteRange("bytes=500-", 1000), { start: 500, end: 999 });
+  assert.deepEqual(parseByteRange("bytes=-200", 1000), { start: 800, end: 999 });
+  assert.equal(parseByteRange("bytes=1200-1500", 1000), "unsatisfiable");
+  assert.equal(parseByteRange("items=0-5", 1000), null);
 });
 
 test("computes deterministic sha256 digests", async () => {
@@ -136,17 +162,32 @@ test("renders AdminDocumentsVault with document entries and upload form", async 
               category: "businessplan",
               summary: "Phase 1 M1-M12",
               fileName: "businessplan-a.pdf",
+              contentType: "application/pdf",
               size: 975462,
               sha256: "abc",
               createdAt: "2026-12-11T10:00:00.000Z",
+            },
+            {
+              id: "vid-1",
+              title: "Demo-Clip 1",
+              category: "marketing",
+              summary: "Silent MP4",
+              fileName: "clip-1.mp4",
+              contentType: "video/mp4",
+              size: 4200000,
+              sha256: "def",
+              createdAt: "2026-12-11T12:00:00.000Z",
             },
           ],
         }),
       );
     });
     assert.match(container.textContent ?? "", /Businessplan A/);
+    assert.match(container.textContent ?? "", /Demo-Clip 1/);
+    assert.match(container.textContent ?? "", /Abspielen/);
     assert.ok(container.querySelector('a[href="/api/admin/documents/doc-1"]'));
     assert.ok(container.querySelector('a[href="/api/admin/documents/doc-1?download=1"]'));
+    assert.ok(container.querySelector('a[href="/api/admin/documents/vid-1?download=1"]'));
     assert.ok(container.querySelector('input[type="file"][name="file"]'));
   } finally {
     await act(async () => {

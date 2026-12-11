@@ -4,7 +4,7 @@ import { createAdminDocument, listAdminDocuments } from "../../../../db/admin-do
 import {
   type AdminDocumentCategory,
   adminDocumentCategories,
-  isPdfMagicHeader,
+  detectVaultAssetType,
   maxAdminDocumentSize,
 } from "../../../../db/admin-documents-codec";
 
@@ -34,27 +34,26 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0 || file.size > maxAdminDocumentSize) {
-    return denied(400, "Bitte lade eine PDF-Datei bis maximal 10 MB hoch.");
-  }
-  const hasPdfType = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  if (!hasPdfType) {
-    return denied(400, "Nur PDF-Dateien sind erlaubt.");
+    return denied(400, "Bitte lade eine PDF- oder MP4-Datei bis maximal 25 MB hoch.");
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!isPdfMagicHeader(bytes)) {
-    return denied(400, "Ungültige PDF-Datei (fehlender %PDF-Header).");
+  const contentType = detectVaultAssetType(file.name, file.type, bytes);
+  if (!contentType) {
+    return denied(400, "Nur gültige PDF- oder MP4-Dateien sind erlaubt.");
   }
 
   const rawCategory = typeof form?.get("category") === "string" ? String(form.get("category")) : "";
+  const defaultCategory: AdminDocumentCategory =
+    contentType === "video/mp4" ? "marketing" : "businessplan";
   const category: AdminDocumentCategory = adminDocumentCategories.includes(
     rawCategory as AdminDocumentCategory,
   )
     ? (rawCategory as AdminDocumentCategory)
-    : "businessplan";
+    : defaultCategory;
 
   const rawTitle = typeof form?.get("title") === "string" ? String(form.get("title")).trim() : "";
-  const title = (rawTitle || file.name.replace(/\.pdf$/i, "")).slice(0, 160);
+  const title = (rawTitle || file.name.replace(/\.(pdf|mp4)$/i, "")).slice(0, 160);
   const summary =
     typeof form?.get("summary") === "string"
       ? String(form.get("summary")).trim().slice(0, 500)
@@ -66,6 +65,7 @@ export async function POST(request: Request) {
     category,
     summary,
     fileName: file.name,
+    contentType,
     bytes,
   });
 

@@ -212,6 +212,7 @@ export const adminDocumentCategoryValues = [
   "businessplan",
   "recht",
   "finanzen",
+  "marketing",
   "sonstiges",
 ] as const;
 export const adminDocuments = sqliteTable(
