@@ -36,5 +36,6 @@
     // Custom Domains: nur der Hostname, Pfade und Wildcards sind nicht erlaubt.
     { "pattern": "jnsw.de", "custom_domain": true },
     { "pattern": "www.jnsw.de", "custom_domain": true },
+    { "pattern": "admin.jnsw.de", "custom_domain": true },
   ],
 }

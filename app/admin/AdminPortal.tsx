@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
+import { resolveSuperadminTarget } from "../../worker/admin-host";
 
 type CurrentActor = {
   displayName: string;
@@ -40,20 +40,20 @@ export function AdminPortal({ currentUser }: { currentUser: CurrentActor | null 
       setMessage(result?.message ?? "Bitte prüfe dein Postfach zur Bestätigung.");
       return;
     }
-    window.location.assign("/admin");
+    window.location.assign(resolveSuperadminTarget(window.location.hostname));
   }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.assign("/admin");
+    window.location.assign(resolveSuperadminTarget(window.location.hostname));
   }
 
   return (
     <main className="workbench">
       <header className="workbench-head">
-        <Link className="workbench-back" href="/">
+        <a className="workbench-back" href="https://jnsw.de/">
           ← Zurück zu JNSW.DE
-        </Link>
+        </a>
         <div>
           <p className="eyebrow">JNSW.DE / Geschützter Zugang</p>
           <h1>

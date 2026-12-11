@@ -5,6 +5,7 @@ import {
   DEFAULT_IMAGE_SIZES,
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import { resolveAdminHostAction } from "./admin-host";
 
 interface Env {
   ASSETS: Fetcher;
@@ -52,7 +53,34 @@ const worker = {
       );
     }
 
-    return handler.fetch(request, env, ctx);
+    const action = resolveAdminHostAction(url);
+    if (action.type === "robots") {
+      return new Response("User-agent: *\nDisallow: /\n", {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
+    if (action.type === "redirect") {
+      return Response.redirect(action.location, 307);
+    }
+
+    const targetRequest =
+      action.type === "rewrite"
+        ? new Request(new URL(action.pathname + url.search, url.origin), request)
+        : request;
+    const response = await handler.fetch(targetRequest, env, ctx);
+    if (!action.noindex) return response;
+
+    const headers = new Headers(response.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 };
 
