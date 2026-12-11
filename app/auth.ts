@@ -7,7 +7,10 @@ export async function requireAppUser(): Promise<AppUser | null> {
   return token ? getSessionUser(token) : null;
 }
 export function isActiveAdmin(user: AppUser) {
-  return user.role === "admin" && user.status === "active";
+  return (user.role === "admin" || user.role === "superadmin") && user.status === "active";
+}
+export function isActiveSuperadmin(user: AppUser) {
+  return user.role === "superadmin" && user.status === "active";
 }
 export function publicUser(user: AppUser) {
   return {
@@ -25,6 +28,10 @@ export function publicUser(user: AppUser) {
 export async function requireActiveUser(): Promise<AppUser | null> {
   const user = await requireAppUser();
   return user?.status === "active" ? user : null;
+}
+export async function requireActiveSuperadmin(): Promise<AppUser | null> {
+  const user = await requireActiveUser();
+  return user && isActiveSuperadmin(user) ? user : null;
 }
 export function sessionCookie(token: string, expiresAt: string) {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Expires=${new Date(expiresAt).toUTCString()}`;

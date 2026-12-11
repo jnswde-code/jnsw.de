@@ -25,3 +25,18 @@ Nach dem Deployment einmal mit dem vorgesehenen Konto anmelden. Anschlie�end i
 ```sql
 UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
 ```
+
+## Superadmin & Vertrauliche Dokumente
+
+Für vertrauliche Geschäfts- und Planungsunterlagen (z. B. Businesspläne, Insolvenz-/Rechtsunterlagen) steht unter `/community/dokumente` ein geschützter Tresor (`noindex`) bereit:
+
+- **Speicherort:** PDFs (bis 10 MB) werden gechunkt in D1 (`admin_documents` und `admin_document_chunks`) abgelegt — **niemals** im öffentlichen Git-Repository.
+- **Zugriff:** Ausschließlich aktive Konten mit `role = 'superadmin'`; alle Endpunkte (`/api/admin/documents`, `/api/admin/documents/:id`) setzen `Cache-Control: private, no-store` und `X-Robots-Tag: noindex, nofollow`.
+- **Freischaltung des Superadmin-Kontos in D1:**
+
+```sql
+UPDATE users
+SET role = 'superadmin',
+    email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP)
+WHERE email = 'deine@adresse.de';
+```

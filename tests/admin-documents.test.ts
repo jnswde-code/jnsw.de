@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import {
+  computeSha256Hex,
+  decodeDocumentChunks,
+  encodeDocumentChunks,
+  isPdfMagicHeader,
+  sanitizePdfFileName,
+} from "../db/admin-documents-codec.ts";
+import { CommunityAccount } from "../app/community/CommunityAccount.tsx";
+import { AdminDocumentsVault } from "../app/community/dokumente/AdminDocumentsVault.tsx";
+
+function installDom() {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://jnsw.de" });
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: dom.window.navigator,
+  });
+  Object.assign(globalThis, {
+    window: dom.window,
+    self: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  return dom;
+}
+
+test("chunks and decodes binary payloads across multiple D1 chunks", () => {
+  const payload = new Uint8Array(400_005);
+  for (let i = 0; i < payload.length; i += 1) {
+    payload[i] = (i * 31) & 0xff;
+  }
+  const chunks = encodeDocumentChunks(payload, 180 * 1024);
+  assert.equal(chunks.length, 3);
+  const restored = decodeDocumentChunks(chunks, payload.length);
+  assert.deepEqual(restored, payload);
+  assert.throws(() => decodeDocumentChunks(chunks, payload.length - 1), /Corrupted/);
+});
+
+test("validates PDF magic bytes and sanitizes filenames", () => {
+  assert.equal(isPdfMagicHeader(new TextEncoder().encode("%PDF-1.7\n")), true);
+  assert.equal(isPdfMagicHeader(new TextEncoder().encode("<html>nope</html>")), false);
+  assert.equal(isPdfMagicHeader(new Uint8Array([0x25, 0x50])), false);
+
+  assert.equal(
+    sanitizePdfFileName("../geheim/Businessplan 2026:Start?.PDF"),
+    ".._geheim_Businessplan-2026_Start_.PDF",
+  );
+  assert.equal(sanitizePdfFileName("notiz"), "notiz.pdf");
+  assert.equal(sanitizePdfFileName("   "), "dokument.pdf");
+});
+
+test("computes deterministic sha256 digests", async () => {
+  const digest = await computeSha256Hex(new TextEncoder().encode("jnsw-test"));
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  assert.equal(digest, await computeSha256Hex(new TextEncoder().encode("jnsw-test")));
+});
+
+for (const [role, shouldShowVault] of [
+  ["member", false],
+  ["admin", false],
+  ["superadmin", true],
+] as const) {
+  test(`shows superadmin document vault link only for superadmin (role=${role})`, async () => {
+    const dom = installDom();
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root: Root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          createElement(CommunityAccount, {
+            initialUser: {
+              displayName: "Jonas",
+              role,
+              status: "active",
+              emailVerifiedAt: "2026-12-11T09:00:00.000Z",
+            },
+          }),
+        );
+      });
+      const vaultLink = container.querySelector('a[href="/community/dokumente"]');
+      assert.equal(Boolean(vaultLink), shouldShowVault);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      dom.window.close();
+    }
+  });
+}
+
+test("renders AdminDocumentsVault with document entries and upload form", async () => {
+  const dom = installDom();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root: Root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        createElement(AdminDocumentsVault, {
+          userDisplayName: "Jonas",
+          initialDocuments: [
+            {
+              id: "doc-1",
+              title: "Businessplan A",
+              category: "businessplan",
+              summary: "Phase 1 M1-M12",
+              fileName: "businessplan-a.pdf",
+              size: 975462,
+              sha256: "abc",
+              createdAt: "2026-12-11T10:00:00.000Z",
+            },
+          ],
+        }),
+      );
+    });
+    assert.match(container.textContent ?? "", /Businessplan A/);
+    assert.ok(container.querySelector('a[href="/api/admin/documents/doc-1"]'));
+    assert.ok(container.querySelector('a[href="/api/admin/documents/doc-1?download=1"]'));
+    assert.ok(container.querySelector('input[type="file"][name="file"]'));
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    dom.window.close();
+  }
+});
