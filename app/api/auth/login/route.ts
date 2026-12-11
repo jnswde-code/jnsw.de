@@ -1,9 +1,13 @@
+import { env } from "cloudflare:workers";
 import { createSession } from "../../../../db/sessions";
-import { createEmailVerificationToken } from "../../../../db/email-verification";
-import { findUserByEmail, normalizeEmail } from "../../../../db/users";
+import {
+  createEmailVerificationToken,
+  isVerificationEmailSendAllowed,
+} from "../../../../db/email-verification";
+import { findUserByEmail, markVerificationEmailSent, normalizeEmail } from "../../../../db/users";
 import { sendVerificationEmail } from "../../../mail";
 import { publicUser, sessionCookie } from "../../../auth";
-import { isSameOrigin } from "../../../request-security";
+import { buildVerificationUrl, isSameOrigin } from "../../../request-security";
 import { verifyPassword } from "../../../passwords";
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
@@ -19,11 +23,21 @@ export async function POST(request: Request) {
   if (user.status !== "active")
     return Response.json({ error: "Account suspended" }, { status: 403 });
   if (!user.emailVerifiedAt) {
+    if (!isVerificationEmailSendAllowed(user.lastVerificationEmailSentAt)) {
+      return Response.json(
+        {
+          message:
+            "Deine E-Mail-Adresse ist noch nicht bestätigt. Bitte prüfe dein Postfach (ein neuer Link kann alle 5 Minuten gesendet werden).",
+        },
+        { status: 202 },
+      );
+    }
     const { token } = await createEmailVerificationToken(user.id);
-    const verificationUrl = new URL("/verify-email", request.url);
-    verificationUrl.searchParams.set("token", token);
+    const configuredOrigin = typeof env.APP_ORIGIN === "string" ? env.APP_ORIGIN : null;
+    const verificationUrl = buildVerificationUrl(request, token, configuredOrigin);
     try {
-      await sendVerificationEmail({ to: user.email, verificationUrl: verificationUrl.toString() });
+      await sendVerificationEmail({ to: user.email, verificationUrl });
+      await markVerificationEmailSent(user.id);
     } catch (error) {
       console.error("Unable to resend verification email", error);
       return Response.json(
