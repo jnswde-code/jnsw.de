@@ -95,6 +95,7 @@ Die verbindliche Gestaltungsrichtlinie liegt in `docs/design-richtlinie.md`; sie
 Die produktive Anmeldung erfolgt über E-Mail/Passwort (Cloudflare Self-Hosting gemäß `docs/cloudflare-self-hosting.md`; „Sign in with ChatGPT“ wird nicht weiterverfolgt).
 
 - Die zentrale Benutzerauflösung erfolgt über `app/auth.ts`.
+- Die kanonische Basis-URL für Bestätigungslinks (`APP_ORIGIN`) und die Same-Origin-Prüfung liegen in `app/request-security.ts`.
 - Die reservierten Pfade `/signin-with-chatgpt`, `/signout-with-chatgpt` und `/callback` bleiben ungenutzt.
 - Passwörter ausschließlich über `app/passwords.ts` verarbeiten.
 - Sitzungstoken nur gehasht speichern und über das Cookie `jnsw_session` verwalten.

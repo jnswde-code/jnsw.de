@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import {
   isVerificationEmailSendAllowed,
   prepareEmailVerificationToken,
@@ -5,7 +6,7 @@ import {
 } from "../../../../db/email-verification";
 import { findUserByEmail, markVerificationEmailSent, normalizeEmail } from "../../../../db/users";
 import { sendVerificationEmail } from "../../../mail";
-import { isSameOrigin } from "../../../request-security";
+import { buildVerificationUrl, isSameOrigin } from "../../../request-security";
 
 const message =
   "Wenn für diese Adresse ein unbestätigtes Konto besteht, erhältst du in Kürze einen Bestätigungslink.";
@@ -25,10 +26,10 @@ export async function POST(request: Request) {
     return Response.json({ message }, { status: 202 });
 
   const verification = await prepareEmailVerificationToken();
-  const verificationUrl = new URL("/verify-email", request.url);
-  verificationUrl.searchParams.set("token", verification.token);
+  const configuredOrigin = typeof env.APP_ORIGIN === "string" ? env.APP_ORIGIN : null;
+  const verificationUrl = buildVerificationUrl(request, verification.token, configuredOrigin);
   try {
-    await sendVerificationEmail({ to: user.email, verificationUrl: verificationUrl.toString() });
+    await sendVerificationEmail({ to: user.email, verificationUrl });
     await saveEmailVerificationToken(user.id, verification);
     await markVerificationEmailSent(user.id);
   } catch (error) {

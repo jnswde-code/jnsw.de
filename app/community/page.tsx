@@ -56,6 +56,7 @@ export default async function CommunityPage() {
             user
               ? {
                   displayName: user.displayName,
+                  role: user.role,
                   status: user.status,
                   emailVerifiedAt: user.emailVerifiedAt,
                 }
