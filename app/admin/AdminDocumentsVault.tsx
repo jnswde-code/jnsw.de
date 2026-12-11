@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import type { AdminDocumentCategory } from "../../../db/admin-documents-codec";
+import type { AdminDocumentCategory } from "../../db/admin-documents-codec";
 
 export type VaultDocument = {
   id: string;
@@ -97,14 +97,29 @@ export function AdminDocumentsVault({
     setMessage("Dokument entfernt.");
   }
 
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.assign("/admin");
+  }
+
   return (
     <main className="workbench">
       <header className="workbench-head">
-        <Link className="workbench-back" href="/community">
-          ← Zurück zum Konto
-        </Link>
+        <div style={{ display: "grid", gap: "12px", alignContent: "start" }}>
+          <Link className="workbench-back" href="/">
+            ← Zurück zu JNSW.DE
+          </Link>
+          <button
+            className="community-button secondary"
+            type="button"
+            onClick={handleLogout}
+            style={{ justifySelf: "start" }}
+          >
+            Abmelden
+          </button>
+        </div>
         <div>
-          <p className="eyebrow">JNSW.DE / Superadmin-Tresor</p>
+          <p className="eyebrow">JNSW.DE / Superadmin-Bereich</p>
           <h1>
             Vertrauliche
             <br />

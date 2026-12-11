@@ -3,12 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 
-type User = {
-  displayName: string;
-  role?: "superadmin" | "admin" | "member";
-  status: "active" | "suspended";
-  emailVerifiedAt: string | null;
-};
+type User = { displayName: string; status: "active" | "suspended"; emailVerifiedAt: string | null };
 export function CommunityAccount({ initialUser }: { initialUser: User | null }) {
   const [user, setUser] = useState(initialUser);
   const [mode, setMode] = useState<"login" | "register">("register");
@@ -78,11 +73,6 @@ export function CommunityAccount({ initialUser }: { initialUser: User | null }) 
         <Link className="community-button" href="/community/bewerbungswerkstatt">
           Bewerbungswerkstatt öffnen
         </Link>
-        {user.role === "superadmin" && (
-          <Link className="community-button" href="/community/dokumente">
-            Vertrauliche Dokumente
-          </Link>
-        )}
         <button className="community-button secondary" onClick={logout}>
           Abmelden
         </button>

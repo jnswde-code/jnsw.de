@@ -53,5 +53,10 @@ test("renders legal pages with required provider details and no leftover placeho
 test("excludes internal routes from public sitemap", () => {
   const urls = sitemap().map((entry) => entry.url);
   assert.ok(urls.includes("https://jnsw.de/"));
-  assert.ok(!urls.some((url) => url.includes("/community") || url.includes("/projekte/jw-dev")));
+  assert.ok(
+    !urls.some(
+      (url) =>
+        url.includes("/community") || url.includes("/admin") || url.includes("/projekte/jw-dev"),
+    ),
+  );
 });

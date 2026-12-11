@@ -11,7 +11,8 @@ import {
   sanitizePdfFileName,
 } from "../db/admin-documents-codec.ts";
 import { CommunityAccount } from "../app/community/CommunityAccount.tsx";
-import { AdminDocumentsVault } from "../app/community/dokumente/AdminDocumentsVault.tsx";
+import { AdminDocumentsVault } from "../app/admin/AdminDocumentsVault.tsx";
+import { AdminPortal } from "../app/admin/AdminPortal.tsx";
 
 function installDom() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://jnsw.de" });
@@ -61,39 +62,62 @@ test("computes deterministic sha256 digests", async () => {
   assert.equal(digest, await computeSha256Hex(new TextEncoder().encode("jnsw-test")));
 });
 
-for (const [role, shouldShowVault] of [
-  ["member", false],
-  ["admin", false],
-  ["superadmin", true],
-] as const) {
-  test(`shows superadmin document vault link only for superadmin (role=${role})`, async () => {
-    const dom = installDom();
-    const container = document.createElement("div");
-    document.body.append(container);
-    const root: Root = createRoot(container);
-    try {
-      await act(async () => {
-        root.render(
-          createElement(CommunityAccount, {
-            initialUser: {
-              displayName: "Jonas",
-              role,
-              status: "active",
-              emailVerifiedAt: "2026-12-11T09:00:00.000Z",
-            },
-          }),
-        );
-      });
-      const vaultLink = container.querySelector('a[href="/community/dokumente"]');
-      assert.equal(Boolean(vaultLink), shouldShowVault);
-    } finally {
-      await act(async () => {
-        root.unmount();
-      });
-      dom.window.close();
-    }
-  });
-}
+test("keeps superadmin vault separated from community account view", async () => {
+  const dom = installDom();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root: Root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        createElement(CommunityAccount, {
+          initialUser: {
+            displayName: "Jonas",
+            status: "active",
+            emailVerifiedAt: "2026-12-11T09:00:00.000Z",
+          },
+        }),
+      );
+    });
+    assert.equal(container.querySelector('a[href="/community/dokumente"]'), null);
+    assert.equal(container.querySelector('a[href="/admin"]'), null);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    dom.window.close();
+  }
+});
+
+test("renders dedicated /admin login without registration and blocks non-superadmin accounts", async () => {
+  const dom = installDom();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root: Root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(AdminPortal, { currentUser: null }));
+    });
+    assert.ok(container.querySelector('input[name="email"]'));
+    assert.ok(container.querySelector('input[name="password"]'));
+    assert.doesNotMatch(container.textContent ?? "", /Konto erstellen/);
+
+    await act(async () => {
+      root.render(
+        createElement(AdminPortal, {
+          currentUser: { displayName: "Max", role: "member", status: "active" },
+        }),
+      );
+    });
+    assert.match(container.textContent ?? "", /Keine Superadmin-Berechtigung/);
+    assert.equal(container.querySelector('input[name="password"]'), null);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    dom.window.close();
+  }
+});
 
 test("renders AdminDocumentsVault with document entries and upload form", async () => {
   const dom = installDom();
