@@ -1,8 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
 import type { AdminDocumentCategory } from "../../db/admin-documents-codec";
+import { resolveSuperadminTarget } from "../../worker/admin-host";
 
 export type VaultDocument = {
   id: string;
@@ -99,16 +99,16 @@ export function AdminDocumentsVault({
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.assign("/admin");
+    window.location.assign(resolveSuperadminTarget(window.location.hostname));
   }
 
   return (
     <main className="workbench">
       <header className="workbench-head">
         <div style={{ display: "grid", gap: "12px", alignContent: "start" }}>
-          <Link className="workbench-back" href="/">
+          <a className="workbench-back" href="https://jnsw.de/">
             ← Zurück zu JNSW.DE
-          </Link>
+          </a>
           <button
             className="community-button secondary"
             type="button"
