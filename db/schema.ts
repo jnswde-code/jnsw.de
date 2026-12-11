@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
-export const userRoleValues = ["admin", "member"] as const;
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+export const userRoleValues = ["superadmin", "admin", "member"] as const;
 export const userStatusValues = ["active", "suspended"] as const;
 export const users = sqliteTable(
   "users",
@@ -207,4 +207,51 @@ export const applicationTimelineEvents = sqliteTable(
     index("application_timeline_events_user_id_idx").on(table.userId),
     index("application_timeline_events_application_id_idx").on(table.applicationId),
   ],
+);
+export const adminDocumentCategoryValues = [
+  "businessplan",
+  "recht",
+  "finanzen",
+  "sonstiges",
+] as const;
+export const adminDocuments = sqliteTable(
+  "admin_documents",
+  {
+    id: text("id").primaryKey(),
+    uploadedByUserId: text("uploaded_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    category: text("category", { enum: adminDocumentCategoryValues })
+      .notNull()
+      .default("businessplan"),
+    summary: text("summary").notNull().default(""),
+    fileName: text("file_name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    chunkCount: integer("chunk_count").notNull(),
+    sha256: text("sha256").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("admin_documents_uploaded_by_idx").on(table.uploadedByUserId),
+    index("admin_documents_created_at_idx").on(table.createdAt),
+  ],
+);
+export const adminDocumentChunks = sqliteTable(
+  "admin_document_chunks",
+  {
+    id: text("id").primaryKey(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => adminDocuments.id, { onDelete: "cascade" }),
+    chunkIndex: integer("chunk_index").notNull(),
+    dataBase64: text("data_base64").notNull(),
+  },
+  (table) => [uniqueIndex("admin_document_chunks_doc_idx").on(table.documentId, table.chunkIndex)],
 );

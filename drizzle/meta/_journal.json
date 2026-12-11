@@ -57,6 +57,13 @@
       "when": 1785960000000,
       "tag": "0007_clear_user_data",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796982488326,
+      "tag": "0008_short_quasimodo",
+      "breakpoints": true
     }
   ]
 }
