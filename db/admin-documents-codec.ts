@@ -1,7 +1,14 @@
-export const adminDocumentCategories = ["businessplan", "recht", "finanzen", "sonstiges"] as const;
+export const adminDocumentCategories = [
+  "businessplan",
+  "recht",
+  "finanzen",
+  "marketing",
+  "sonstiges",
+] as const;
 export type AdminDocumentCategory = (typeof adminDocumentCategories)[number];
+export type AdminVaultContentType = "application/pdf" | "video/mp4";
 
-export const maxAdminDocumentSize = 10 * 1024 * 1024;
+export const maxAdminDocumentSize = 25 * 1024 * 1024;
 // Divisible by 3 so base64 chunks stay cleanly aligned and well below D1 row limits.
 export const adminDocumentChunkBytes = 180 * 1024;
 
@@ -16,14 +23,74 @@ export function isPdfMagicHeader(bytes: Uint8Array): boolean {
   );
 }
 
-export function sanitizePdfFileName(name: string): string {
+export function isMp4MagicHeader(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 12 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  );
+}
+
+export function detectVaultAssetType(
+  fileName: string,
+  mimeType: string,
+  bytes: Uint8Array,
+): AdminVaultContentType | null {
+  const lower = fileName.trim().toLowerCase();
+  const isPdfDecl = mimeType === "application/pdf" || lower.endsWith(".pdf");
+  if (isPdfDecl && isPdfMagicHeader(bytes)) return "application/pdf";
+  const isMp4Decl = mimeType === "video/mp4" || lower.endsWith(".mp4");
+  if (isMp4Decl && isMp4MagicHeader(bytes)) return "video/mp4";
+  return null;
+}
+
+export function sanitizeAssetFileName(name: string, contentType: AdminVaultContentType): string {
+  const ext = contentType === "video/mp4" ? ".mp4" : ".pdf";
+  const fallback = contentType === "video/mp4" ? "video.mp4" : "dokument.pdf";
   const cleaned = name
     .trim()
     .replace(/[\\/:*?"<>|\r\n]+/g, "_")
     .replace(/\s+/g, "-")
     .slice(0, 160);
-  if (!cleaned) return "dokument.pdf";
-  return cleaned.toLowerCase().endsWith(".pdf") ? cleaned : `${cleaned}.pdf`;
+  if (!cleaned) return fallback;
+  return cleaned.toLowerCase().endsWith(ext) ? cleaned : `${cleaned}${ext}`;
+}
+
+export function sanitizePdfFileName(name: string): string {
+  return sanitizeAssetFileName(name, "application/pdf");
+}
+
+export function parseByteRange(
+  header: string | null,
+  totalSize: number,
+): { start: number; end: number } | "unsatisfiable" | null {
+  if (!header || totalSize <= 0) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if (!match) return null;
+  const [, rawStart, rawEnd] = match;
+  if (!rawStart && !rawEnd) return "unsatisfiable";
+
+  if (!rawStart) {
+    const suffix = Number(rawEnd);
+    if (!Number.isInteger(suffix) || suffix <= 0) return "unsatisfiable";
+    const start = Math.max(0, totalSize - suffix);
+    return { start, end: totalSize - 1 };
+  }
+
+  const start = Number(rawStart);
+  const end = rawEnd ? Number(rawEnd) : totalSize - 1;
+  if (
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    start >= totalSize ||
+    end < start
+  ) {
+    return "unsatisfiable";
+  }
+  return { start, end: Math.min(end, totalSize - 1) };
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {

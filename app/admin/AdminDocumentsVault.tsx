@@ -10,6 +10,7 @@ export type VaultDocument = {
   category: AdminDocumentCategory;
   summary: string;
   fileName: string;
+  contentType?: string;
   size: number;
   sha256: string;
   createdAt: string;
@@ -19,6 +20,7 @@ const categoryLabels: Record<AdminDocumentCategory, string> = {
   businessplan: "Businessplan",
   recht: "Recht & InsO",
   finanzen: "Finanzen",
+  marketing: "Marketing & Videos",
   sonstiges: "Sonstiges",
 };
 
@@ -50,6 +52,7 @@ export function AdminDocumentsVault({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,8 +130,8 @@ export function AdminDocumentsVault({
           </h1>
         </div>
         <p>
-          Angemeldet als <strong>{userDisplayName}</strong>. Alle PDFs liegen ausschließlich
-          serverseitig in D1 und sind nicht Teil des öffentlichen Repositories.
+          Angemeldet als <strong>{userDisplayName}</strong>. Alle PDFs und Videos liegen
+          ausschließlich serverseitig in D1 und sind nicht Teil des öffentlichen Repositories.
         </p>
       </header>
 
@@ -146,60 +149,97 @@ export function AdminDocumentsVault({
       <section className="workbench-grid" aria-label="Gespeicherte Dokumente">
         <div>
           <p className="eyebrow">Ablage</p>
-          <h2>{documents.length} PDFs im Tresor</h2>
+          <h2>{documents.length} Dateien im Tresor</h2>
           <div className="application-list">
             {documents.length === 0 ? (
               <p className="workbench-intro">
-                Noch keine vertraulichen Dokumente hochgeladen. Lade unten Businesspläne oder
-                interne Unterlagen als PDF hoch.
+                Noch keine vertraulichen Dokumente hochgeladen. Lade unten Businesspläne (PDF) oder
+                Demo-Videos (MP4) hoch.
               </p>
             ) : (
-              documents.map((doc) => (
-                <article key={doc.id}>
-                  <div>
-                    <b>{doc.title}</b>
-                    <span>
-                      {categoryLabels[doc.category] ?? doc.category} · {formatBytes(doc.size)} ·{" "}
-                      {formatDate(doc.createdAt)} · {doc.fileName}
-                    </span>
-                    {doc.summary && <small>{doc.summary}</small>}
-                  </div>
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <a
-                      className="community-button"
-                      href={`/api/admin/documents/${encodeURIComponent(doc.id)}`}
-                      target="_blank"
-                      rel="noreferrer"
+              documents.map((doc) => {
+                const isVideo =
+                  doc.contentType === "video/mp4" || doc.fileName.toLowerCase().endsWith(".mp4");
+                const showingVideo = isVideo && activeVideoId === doc.id;
+                return (
+                  <article key={doc.id} style={{ flexDirection: "column" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "20px",
+                        width: "100%",
+                      }}
                     >
-                      Ansehen
-                    </a>
-                    <a
-                      className="community-button secondary"
-                      href={`/api/admin/documents/${encodeURIComponent(doc.id)}?download=1`}
-                    >
-                      Laden
-                    </a>
-                    {confirmDeleteId === doc.id ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleDelete(doc.id)}
-                        style={{ borderColor: "var(--acid-text)", color: "var(--acid-text)" }}
-                      >
-                        Endgültig löschen
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setConfirmDeleteId(doc.id)}
-                      >
-                        Löschen
-                      </button>
+                      <div>
+                        <b>{doc.title}</b>
+                        <span>
+                          {categoryLabels[doc.category] ?? doc.category} · {formatBytes(doc.size)} ·{" "}
+                          {formatDate(doc.createdAt)} · {doc.fileName}
+                        </span>
+                        {doc.summary && <small>{doc.summary}</small>}
+                      </div>
+                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                        {isVideo ? (
+                          <button
+                            type="button"
+                            className="community-button"
+                            onClick={() => setActiveVideoId(showingVideo ? null : doc.id)}
+                          >
+                            {showingVideo ? "Player schließen" : "Abspielen"}
+                          </button>
+                        ) : (
+                          <a
+                            className="community-button"
+                            href={`/api/admin/documents/${encodeURIComponent(doc.id)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Ansehen
+                          </a>
+                        )}
+                        <a
+                          className="community-button secondary"
+                          href={`/api/admin/documents/${encodeURIComponent(doc.id)}?download=1`}
+                        >
+                          Laden
+                        </a>
+                        {confirmDeleteId === doc.id ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleDelete(doc.id)}
+                            style={{ borderColor: "var(--acid-text)", color: "var(--acid-text)" }}
+                          >
+                            Endgültig löschen
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setConfirmDeleteId(doc.id)}
+                          >
+                            Löschen
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {showingVideo && (
+                      <video
+                        controls
+                        preload="metadata"
+                        src={`/api/admin/documents/${encodeURIComponent(doc.id)}`}
+                        style={{
+                          width: "100%",
+                          marginTop: "12px",
+                          border: "1px solid var(--line)",
+                          background: "var(--surface)",
+                        }}
+                      />
                     )}
-                  </div>
-                </article>
-              ))
+                  </article>
+                );
+              })
             )}
           </div>
         </div>
@@ -214,9 +254,9 @@ export function AdminDocumentsVault({
         </aside>
       </section>
 
-      <section className="workbench-form" aria-label="Neues Dokument hochladen">
-        <p className="eyebrow">Neues PDF hinterlegen</p>
-        <h2>Dokument hochladen</h2>
+      <section className="workbench-form" aria-label="Neues Dokument oder Video hochladen">
+        <p className="eyebrow">Neue Datei hinterlegen</p>
+        <h2>Dokument / Video hochladen</h2>
         <form onSubmit={handleUpload}>
           <label>
             Titel
@@ -224,21 +264,22 @@ export function AdminDocumentsVault({
               name="title"
               type="text"
               maxLength={160}
-              placeholder="z. B. Businessplan A (Monate 1–12)"
+              placeholder="z. B. Businessplan A oder Demo-Clip 1"
             />
           </label>
           <label>
             Kategorie
             <select name="category" defaultValue="businessplan">
               <option value="businessplan">Businessplan</option>
+              <option value="marketing">Marketing &amp; Videos</option>
               <option value="recht">Recht &amp; InsO</option>
               <option value="finanzen">Finanzen</option>
               <option value="sonstiges">Sonstiges</option>
             </select>
           </label>
           <label className="workbench-wide">
-            PDF-Datei (max. 10 MB)
-            <input name="file" type="file" accept="application/pdf,.pdf" required />
+            PDF- oder MP4-Datei (max. 25 MB)
+            <input name="file" type="file" accept="application/pdf,.pdf,video/mp4,.mp4" required />
           </label>
           <label className="workbench-wide">
             Kurznotiz (optional)
@@ -246,12 +287,12 @@ export function AdminDocumentsVault({
               name="summary"
               type="text"
               maxLength={500}
-              placeholder="z. B. Stand 11.12.2026 – Vorlage Insolvenzverwalter / Steuerberater"
+              placeholder="z. B. Stand 11.12.2026 – Vorlage Insolvenzverwalter / LinkedIn-Clip"
             />
           </label>
           <div className="workbench-wide">
             <button className="community-button" type="submit" disabled={busy}>
-              {busy ? "Wird hochgeladen …" : "PDF im Tresor speichern"}
+              {busy ? "Wird hochgeladen …" : "Im Tresor speichern"}
             </button>
           </div>
         </form>
