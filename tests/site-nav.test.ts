@@ -39,7 +39,7 @@ async function mount(path: string, target = true, reducedMotion = false) {
   });
   const scrolls: ScrollIntoViewOptions[] = [];
   if (target) {
-    for (const id of ["projekte", "top"]) {
+    for (const id of ["ueber-uns", "top"]) {
       const section = dom.window.document.createElement("section");
       section.id = id;
       section.scrollIntoView = (options) => scrolls.push(options as ScrollIntoViewOptions);
@@ -52,7 +52,7 @@ async function mount(path: string, target = true, reducedMotion = false) {
   return {
     container,
     scrolls,
-    click(options: MouseEventInit = {}, href = "/#projekte") {
+    click(options: MouseEventInit = {}, href = "/#ueber-uns") {
       const event = new dom.window.MouseEvent("click", {
         bubbles: true,
         cancelable: true,
@@ -103,7 +103,7 @@ for (const reduced of [false, true]) {
       assert.deepEqual(view.scrolls, [{ behavior: reduced ? "auto" : "smooth", block: "start" }]);
       assert.deepEqual(
         [...view.container.querySelectorAll(".nav-links a")].map((a) => a.getAttribute("href")),
-        ["/#projekte", "/#tools", "/#informationen", "/#community"],
+        ["/#ueber-uns", "/#leistungen", "/#ablauf", "/#kontakt"],
       );
       assert.equal(view.container.querySelector(".wordmark")?.getAttribute("href"), "/#top");
     } finally {
@@ -167,9 +167,9 @@ for (const reduced of [false, true]) {
 test("updates the active link when its section intersects", async () => {
   const view = await mount("/");
   try {
-    await view.activate("projekte");
+    await view.activate("ueber-uns");
     assert.equal(
-      view.container.querySelector('a[href="/#projekte"]')?.getAttribute("aria-current"),
+      view.container.querySelector('a[href="/#ueber-uns"]')?.getAttribute("aria-current"),
       "page",
     );
     await view.activate("top");

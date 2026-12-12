@@ -31,8 +31,8 @@ export function SectionPage({
           <i />
         </div>
         <footer className="subpage-footer">
-          <span>(c) 2026 JNSW.DE</span>
-          <span>Berlin / Germany</span>
+          <span>© 2026 JNSW.DE</span>
+          <span>Niederrhein / NRW</span>
           <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>
         </footer>
       </section>

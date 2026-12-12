@@ -4,8 +4,9 @@ import { SiteNav } from "../SiteNav";
 import { CommunityAccount } from "./CommunityAccount";
 
 export const metadata: Metadata = {
-  title: "Community und Bewerbungswerkstatt | JNSW.DE",
-  description: "Die Bewerbungswerkstatt mit aktivem Konto erreichen.",
+  title: "Interner Bereich | JNSW.DE",
+  description: "Geschützter Kontobereich von JNSW.DE.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export default async function CommunityPage() {
         </div>
         <footer className="subpage-footer">
           <span>© 2026 JNSW.DE</span>
-          <span>Berlin / Germany</span>
+          <span>Niederrhein / NRW</span>
           <a href="mailto:hello@jnsw.de">hello@jnsw.de</a>
         </footer>
       </section>

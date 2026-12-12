@@ -3,24 +3,27 @@ import Link from "next/link";
 import { SectionPage } from "../SectionPage";
 
 export const metadata: Metadata = {
-  title: "Informationen und Hintergründe | JNSW.DE",
-  description: "Hintergründe zu den Projekten auf JNSW.DE, bisher als Case Study zur PDF-Werkbank.",
+  title: "Informationen & Arbeitsweise | JNSW.DE",
+  description:
+    "Wie JNSW.DE digitale Anfrage-, Termin- und Kundenprozesse für kleine und mittlere Betriebe umsetzt.",
 };
+
 export default function InformationenPage() {
   return (
     <SectionPage
       label="Informationen"
       title={
         <>
-          Hintergründe,
+          Schlank gestartet.
           <br />
-          die <em>mitwachsen.</em>
+          <em>Klar</em> strukturiert
         </>
       }
       intro={
         <>
-          Eigene Beiträge gibt es hier noch nicht. Hintergründe zu Entscheidung und Umsetzung stehen
-          bisher in der <Link href="/projekte/pdf-tool">Case Study zur PDF-Werkbank</Link>.
+          Alle Informationen zu unserer Arbeitsweise, den vier festen Leistungspaketen und dem
+          unverbindlichen 20-Min-Prozesscheck stehen direkt auf der{" "}
+          <Link href="/#ueber-uns">Startseite</Link>.
         </>
       }
     />

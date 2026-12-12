@@ -3,8 +3,9 @@ import Link from "next/link";
 import { SiteNav } from "../../SiteNav";
 
 export const metadata: Metadata = {
-  title: "jw-dev – Dienst und Dashboard für parallele Claude-Sessions | JNSW.DE",
-  description: "Wie ich parallele Claude-Sessions organisiere und nachvollziehbar mache.",
+  title: "jw-dev – Interner Entwicklungs-Workflow | JNSW.DE",
+  description: "Archivierte interne Notiz.",
+  robots: { index: false, follow: false },
 };
 
 const parts = [

@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { getDb } from ".";
 import { users, type userRoleValues, type userStatusValues } from "./schema";
 export type UserRole = (typeof userRoleValues)[number];
@@ -40,6 +40,11 @@ export async function findOrCreateUser(identity: {
 export async function findUserByEmail(email: string) {
   return getDb().query.users.findFirst({
     where: eq(users.email, normalizeEmail(email)),
+  });
+}
+export async function findUserById(id: string) {
+  return getDb().query.users.findFirst({
+    where: eq(users.id, id),
   });
 }
 export async function createPasswordUser({
@@ -111,6 +116,13 @@ export async function activeAdminCount() {
   const [result] = await getDb()
     .select({ total: count() })
     .from(users)
-    .where(and(eq(users.role, "admin"), eq(users.status, "active")));
+    .where(and(inArray(users.role, ["admin", "superadmin"]), eq(users.status, "active")));
+  return result?.total ?? 0;
+}
+export async function activeSuperadminCount() {
+  const [result] = await getDb()
+    .select({ total: count() })
+    .from(users)
+    .where(and(eq(users.role, "superadmin"), eq(users.status, "active")));
   return result?.total ?? 0;
 }

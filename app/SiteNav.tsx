@@ -5,10 +5,10 @@ import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
-  ["Projekte", "projekte"],
-  ["Tools", "tools"],
-  ["Informationen", "informationen"],
-  ["Community", "community"],
+  ["Über uns", "ueber-uns"],
+  ["Leistungen", "leistungen"],
+  ["Ablauf", "ablauf"],
+  ["Kontakt", "kontakt"],
 ];
 
 type NavClickEvent = {
@@ -100,7 +100,7 @@ export function SiteNav() {
       </div>
       <span className="nav-aside">
         <span className="availability">
-          <i /> Persönliche Projektplattform
+          <i /> Niederrhein / NRW
         </span>
         <ThemeToggle />
       </span>

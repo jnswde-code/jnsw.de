@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { resolveSuperadminTarget } from "../../worker/admin-host";
 
 type User = { displayName: string; status: "active" | "suspended"; emailVerifiedAt: string | null };
 export function CommunityAccount({ initialUser }: { initialUser: User | null }) {
@@ -31,6 +32,10 @@ export function CommunityAccount({ initialUser }: { initialUser: User | null }) 
       return setMessage(result.message ?? "Bitte bestätige deine E-Mail-Adresse.");
     }
     if (!result.user) return setMessage(result.message ?? "Bitte prüfe dein Postfach.");
+    if (result.user.role === "superadmin") {
+      window.location.assign(resolveSuperadminTarget(window.location.hostname));
+      return;
+    }
     setUser(result.user);
     setMessage("");
   }
