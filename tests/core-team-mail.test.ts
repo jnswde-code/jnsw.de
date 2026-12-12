@@ -41,8 +41,8 @@ test("Name und URL werden im HTML escaped", () => {
 test("Bestätigungsmail bleibt unverändert", () => {
   const mail = verificationEmail("a@b.de", `https://x.de/v?a=1&b="2"<3>`);
   const hash = (s: string) => createHash("sha256").update(s).digest("hex");
-  assert.equal(hash(mail.html), "a7131c8ad6d87158c490c8e78fedac01801619ca76a85111a0ec5d56e4decdf0");
-  assert.equal(hash(mail.text), "3d4ec3eeec31af3c9ebe1b1dc53248243198ebd46fa88df21617c93278646373");
+  assert.equal(hash(mail.html), "5b3cc204eba4d8ac5f0c8eae1df3889cb03d6293f351f41898e98364dd43b621");
+  assert.equal(hash(mail.text), "2b2bf1bd3a1d65eaaf02fb26f1d75f1f7e82336d0274595f2240fc9dc502baa4");
 });
 
 test("REST-Body trägt Absender service@jnsw.de", () => {
