@@ -64,7 +64,11 @@ test("resets the registration form after a successful asynchronous request", asy
   const dom = installDom();
   const errors: unknown[] = [];
   const originalError = console.error;
-  console.error = (...args: unknown[]) => errors.push(args);
+  console.error = (...args: unknown[]) => {
+    // Node meldet Deprecation-Warnungen (z. B. DEP0205 aus dem tsx-Loader) über console.error.
+    if (/DeprecationWarning/.test(String(args[0]))) return;
+    errors.push(args);
+  };
   try {
     const { container, root } = await renderAccount({
       status: 201,
