@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { createHash } from "node:crypto";
-import { argumente, empfaenger, envDatei } from "../scripts/core-team-mail.mjs";
+import { argumente, empfaenger, envDatei, main } from "../scripts/core-team-mail.mjs";
 import {
   coreTeamWelcomeEmail,
   emailServiceApiBody,
@@ -78,4 +81,95 @@ test("Skript liest .env-Zeilen", () => {
   );
   assert.equal(w.CLOUDFLARE_ACCOUNT_ID, "abc");
   assert.equal(w.CLOUDFLARE_EMAIL_API_TOKEN, "tok en");
+});
+
+async function mitFetch(
+  antworten: Array<Response | Error>,
+  lauf: (aufrufe: RequestInit[]) => Promise<void>,
+) {
+  const original = globalThis.fetch;
+  const aufrufe: RequestInit[] = [];
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    aufrufe.push(init ?? {});
+    const a = antworten[aufrufe.length - 1];
+    if (a instanceof Error) throw a;
+    return a;
+  }) as typeof fetch;
+  const fehlerAusgabe = console.error;
+  const ausgabe = console.log;
+  console.error = () => {};
+  console.log = () => {};
+  try {
+    await lauf(aufrufe);
+  } finally {
+    globalThis.fetch = original;
+    console.error = fehlerAusgabe;
+    console.log = ausgabe;
+  }
+}
+
+async function envPfad() {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ctm-"));
+  const datei = path.join(dir, "mail.env");
+  await writeFile(datei, "CLOUDFLARE_ACCOUNT_ID=acc\nCLOUDFLARE_EMAIL_API_TOKEN=tok\n");
+  return datei;
+}
+
+const ok = () => Response.json({ success: true });
+
+test("Skript: Versand hat eine Frist, Netzfehler brechen nicht ab", async () => {
+  const env = await envPfad();
+  const args = ["--senden", "--env", env, "--an", "a@example.org", "--an", "b@example.org"];
+  await mitFetch([new Error("ECONNRESET"), ok()], async (aufrufe) => {
+    assert.equal(await main(args), 1);
+    assert.equal(aufrufe.length, 2, "zweiter Empfänger wird trotz Netzfehler versucht");
+    for (const a of aufrufe) assert.ok(a.signal, "fetch bekommt ein Abbruchsignal");
+  });
+});
+
+test("Skript: Ausnahme bei einem Empfänger lässt die übrigen nicht ungesendet", async () => {
+  const env = await envPfad();
+  const args = [
+    "--senden",
+    "--env",
+    env,
+    "--an",
+    "a@example.org",
+    "--an",
+    "b@example.org",
+    "--an",
+    "c@example.org",
+  ];
+  await mitFetch([ok(), new TypeError("fetch failed"), ok()], async (aufrufe) => {
+    assert.equal(await main(args), 1);
+    assert.equal(aufrufe.length, 3);
+  });
+  await mitFetch([ok(), ok(), ok()], async () => {
+    assert.equal(await main(args), 0);
+  });
+});
+
+test("Skript: Fehlermeldung nennt den Empfängerindex, nicht die Zahl der Erfolge", async () => {
+  const env = await envPfad();
+  const args = ["--senden", "--env", env, "--an", "a@example.org", "--an", "b@example.org"];
+  const original = globalThis.fetch;
+  const meldungen: string[] = [];
+  const fehlerAusgabe = console.error;
+  const ausgabe = console.log;
+  console.error = (m: string) => meldungen.push(String(m));
+  console.log = () => {};
+  globalThis.fetch = (async () =>
+    Response.json({ success: false }, { status: 500 })) as typeof fetch;
+  try {
+    assert.equal(await main(args), 1);
+  } finally {
+    globalThis.fetch = original;
+    console.error = fehlerAusgabe;
+    console.log = ausgabe;
+  }
+  assert.deepEqual(meldungen, [
+    "Empfänger 1: abgelehnt (HTTP 500)",
+    "Empfänger 2: abgelehnt (HTTP 500)",
+  ]);
+  assert.ok(meldungen.every((m) => !m.includes("@")));
 });

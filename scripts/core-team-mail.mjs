@@ -68,17 +68,27 @@ async function geheimnisse(opt) {
   return { accountId: hole("CLOUDFLARE_ACCOUNT_ID"), token: hole("CLOUDFLARE_EMAIL_API_TOKEN") };
 }
 
-async function senden(nachricht, { accountId, token }) {
-  const antwort = await fetch(
-    `${API}/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(emailServiceApiBody(nachricht, DEFAULT_SENDER)),
-    },
-  );
-  const ergebnis = await antwort.json().catch(() => null);
-  return antwort.ok && ergebnis?.success === true ? null : antwort.status;
+const FRIST_MS = 15_000;
+
+/** null bei Erfolg, sonst HTTP-Status oder "Netzfehler"/"Zeitüberschreitung" (nie die Adresse). */
+export async function senden(nachricht, { accountId, token }, frist = FRIST_MS) {
+  try {
+    const antwort = await fetch(
+      `${API}/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(emailServiceApiBody(nachricht, DEFAULT_SENDER)),
+        signal: AbortSignal.timeout(frist),
+      },
+    );
+    const ergebnis = await antwort.json().catch(() => null);
+    return antwort.ok && ergebnis?.success === true ? null : antwort.status;
+  } catch (error) {
+    return error instanceof Error && error.name === "TimeoutError"
+      ? "Zeitüberschreitung"
+      : "Netzfehler";
+  }
 }
 
 export async function main(argv) {
@@ -100,10 +110,13 @@ export async function main(argv) {
   if (fehlend.length) throw new Error(`Fehlt in Umgebung oder ${opt.env}: ${fehlend.join(", ")}`);
 
   let ok = 0;
-  for (const { to, name } of opt.an) {
+  for (const [index, { to, name }] of opt.an.entries()) {
     const fehler = await senden(vorlage(to, name), geheim);
     if (fehler === null) ok++;
-    else console.error(`Empfänger ${ok + 1}: abgelehnt (HTTP ${fehler})`);
+    else
+      console.error(
+        `Empfänger ${index + 1}: ${typeof fehler === "number" ? `abgelehnt (HTTP ${fehler})` : fehler}`,
+      );
   }
   console.log(`gesendet an ${ok}/${opt.an.length}`);
   return ok === opt.an.length ? 0 : 1;
