@@ -10,7 +10,7 @@ Website: [jnsw.de](https://jnsw.de) · GitHub: [jnswde-ctrl](https://github.com/
 
 ## Voraussetzungen
 
-- Node.js `>=22.13.0`
+- Node.js `>=22.19.0`
 - Eine aktuelle npm-Installation
 
 ## Entwicklung
