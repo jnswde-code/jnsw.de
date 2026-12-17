@@ -86,9 +86,21 @@ mit Required Reviewers absichern, bevor ein Deploy tatsächlich läuft.
 ## 5. Manuell testen
 
 Den Workflow einmal manuell auslösen (Actions → "Deploy production
-(self-hosted Cloudflare)" → Run workflow) und prüfen, ob der Worker unter
-seiner `*.workers.dev`-Subdomain erreichbar ist und Datenbankzugriffe
-funktionieren.
+(self-hosted Cloudflare)" → Run workflow) und prüfen, ob der Worker erreichbar
+ist und Datenbankzugriffe funktionieren.
+
+`wrangler.production.jsonc` setzt `workers_dev` und `preview_urls` auf `false`:
+Der Worker antwortet nur unter den Domains aus `routes` (`jnsw.de`,
+`www.jnsw.de`, `admin.jnsw.de`), nicht unter `*.workers.dev`. Ist für einen
+ersten Test vor dem DNS-Schnitt (Schritt 6) noch keine dieser Domains auf den
+Worker umgestellt, die `workers.dev`-Adresse nur vorübergehend im Dashboard
+zuschalten (**Workers & Pages → jnsw-de → Settings → Domains & Routes**) und
+nach dem Test wieder abschalten. Jeder weitere Deploy setzt sie ohnehin laut
+Konfiguration auf `false` zurück; sie bleibt also nicht dauerhaft offen. Die
+Konfiguration nicht auf `workers_dev: true` ändern.
+
+Nach dem Deploy prüfen: Die `workers.dev`-Adresse des Workers antwortet nicht
+mehr, `jnsw.de`, `www.jnsw.de` und `admin.jnsw.de` laufen weiter.
 
 ## 6. Custom Domain umstellen (DNS-Schnitt)
 

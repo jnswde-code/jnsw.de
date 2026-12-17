@@ -60,3 +60,17 @@ test("declares admin.jnsw.de custom domain in wrangler.production.jsonc", async 
   const raw = await readFile(new URL("../wrangler.production.jsonc", import.meta.url), "utf8");
   assert.match(raw, /"pattern":\s*"admin\.jnsw\.de"/);
 });
+
+test("wrangler.production.jsonc: workers.dev und Preview-URLs sind abgeschaltet", async () => {
+  const raw = await readFile(new URL("../wrangler.production.jsonc", import.meta.url), "utf8");
+  const code = raw
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n");
+  assert.match(code, /"workers_dev":\s*false/);
+  assert.match(code, /"preview_urls":\s*false/);
+  assert.doesNotMatch(code, /"workers_dev":\s*true/);
+  for (const host of ["jnsw.de", "www.jnsw.de", "admin.jnsw.de"]) {
+    assert.match(code, new RegExp(`"pattern":\\s*"${host.replace(/\./g, "\\.")}"`));
+  }
+});

@@ -3,5 +3,8 @@
   "name": "jnsw-import-ai-v2",
   "main": "./worker/import-ai.ts",
   "compatibility_date": "2026-08-05",
+  // Bewusst ohne `workers_dev: false`: Die App ruft diesen Worker über IMPORT_AI_WORKER_URL
+  // (die workers.dev-Adresse, app/api/bewerbungswerkstatt/job-import-ai.ts) auf; geschützt
+  // ist er durch das Bearer-Secret IMPORT_AI_SHARED_SECRET (worker/import-ai.ts).
   "ai": { "binding": "AI" },
 }
