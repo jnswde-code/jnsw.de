@@ -29,9 +29,12 @@
   // `jnsw-de` hat aktuell kein R2-Binding. Sobald `APPLICATION_DOCUMENTS`
   // gebraucht wird (z. B. für die Bewerbungswerkstatt), hier ergänzen:
   // "r2_buckets": [{ "binding": "APPLICATION_DOCUMENTS", "bucket_name": "..." }],
-  // Ausdrücklich gesetzt: Mit Einträgen unter `routes` schaltet Wrangler die
-  // workers.dev-Adresse sonst beim Deploy ab.
-  "workers_dev": true,
+  // Der Worker ist nur über die eigenen Domains (`routes`) erreichbar: weder die
+  // workers.dev-Adresse noch Preview-URLs sind offen (wie in wrangler.mail-eingang.jsonc).
+  // Ausdrücklich `false`, damit jeder Deploy sie abschaltet, auch wenn sie im Dashboard
+  // für einen Test zugeschaltet wurde (docs/cloudflare-self-hosting.md, Abschnitt 5).
+  "workers_dev": false,
+  "preview_urls": false,
   "routes": [
     // Custom Domains: nur der Hostname, Pfade und Wildcards sind nicht erlaubt.
     { "pattern": "jnsw.de", "custom_domain": true },
