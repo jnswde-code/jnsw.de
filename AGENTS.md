@@ -25,7 +25,7 @@ Generierte oder lokale Verzeichnisse wie `node_modules/`, `dist/`, `.next/`, `.v
 
 ## Technologien
 
-- Node.js `>=22.13.0`
+- Node.js `>=22.19.0`
 - TypeScript im Strict-Modus
 - Next.js 16 mit App Router
 - React 19
