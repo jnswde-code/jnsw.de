@@ -75,8 +75,10 @@ Eigener Worker (`wrangler.mail-eingang.jsonc`) mit `email()`- und `scheduled()`-
 `Authentication-Results` mit der authserv-id `mx.cloudflare.net`, keiner anderen
 dmarc-Angabe darin und genau einem `From`-Kopf mit einer Adresse. Kommentare, `reason="…"`
 und spätere Köpfe zählen nicht. Alles andere ist `false`, ebenso Zeilen von vor der
-Migration `0002`. Offen: Dass Email Routing diesen Kopf vor dem Worker und ganz oben setzt,
-ist nicht anhand der Cloudflare-Doku belegt; fehlt er, bleibt jede Mail unzugeordnet.
+Migration `0002`. Offen: Dass Email Routing
+diesen Kopf vor dem Worker und ganz oben setzt, ist nicht anhand der Cloudflare-Doku belegt
+und vor dem Verlassen auf das Feld mit einer Testmail zu prüfen. Setzt Cloudflare keinen,
+stünde ein vom Absender gefälschter Kopf an erster Stelle und würde gelten.
 
 jw-dev legt daraus eine Kundenanfrage an (Kanal `E-Mail`, Quelle Absender, Titel Betreff,
 Notiz gekürzter Text, Schlüssel aus der Message-ID; doppelte Zustellung legt nichts doppelt
