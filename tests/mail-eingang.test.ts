@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import worker, {
   UNZUGEORDNET,
+  absenderGeprueft,
   annehmen,
+  eingangAus,
   htmlZuText,
   offeneSenden,
   zuordnen,
@@ -14,15 +16,13 @@ import worker, {
   type Env,
 } from "../worker/mail-eingang";
 
-/** D1 über node:sqlite, mit der echten Migration des Workers. */
+const MIGRATIONEN = new URL("../worker/mail-eingang-migrations/", import.meta.url);
+const migration = (name: string) => readFileSync(new URL(name, MIGRATIONEN), "utf8");
+
+/** D1 über node:sqlite, mit den echten Migrationen des Workers. */
 function d1(): { db: D1; roh: DatabaseSync } {
   const roh = new DatabaseSync(":memory:");
-  roh.exec(
-    readFileSync(
-      new URL("../worker/mail-eingang-migrations/0001_mail_eingang.sql", import.meta.url),
-      "utf8",
-    ),
-  );
+  for (const name of readdirSync(MIGRATIONEN).sort()) roh.exec(migration(name));
   const abfrage = (sql: string, werte: unknown[] = []): D1Abfrage => ({
     bind: (...neu: unknown[]) => abfrage(sql, neu),
     run: async () => ({
@@ -150,6 +150,7 @@ test("stores, forwards a copy and delivers to jw-dev, once per message", async (
     text: "Hallo,\nbitte ab November dienstags bis 19 Uhr.",
     projekt: "mymvz-wordpress",
     anhaenge: [{ name: "plan.pdf", groesse: 3000 }],
+    absender_geprueft: false,
   });
   const zeile = roh
     .prepare("SELECT status, weitergeleitet, versuche, gesendet FROM mail_eingang")
@@ -237,4 +238,109 @@ test("a mail without Message-ID gets a stable id from its checksum", async () =>
   const nochmal = mail("mymvz@jnsw.de", kaputt);
   await annehmen(nochmal.message, env, kontext().ctx);
   assert.equal(roh.prepare("SELECT count(*) AS n FROM mail_eingang").get()?.n, 1);
+});
+
+const CF = "Authentication-Results: mx.cloudflare.net;";
+const GUT = `${CF} dkim=pass header.d=example.org; dmarc=pass header.from=example.org`;
+const VON = "From: Praxis <praxis@example.org>";
+
+function geprueft(...zeilen: string[]) {
+  const text = [...zeilen, "Subject: x", "", "Text", ""].join("\r\n");
+  return absenderGeprueft(new TextEncoder().encode(text).buffer as ArrayBuffer);
+}
+
+test("accepts dmarc=pass from Cloudflare in the first Authentication-Results", () => {
+  assert.equal(geprueft(GUT, VON), true);
+  assert.equal(geprueft(VON, GUT), true);
+  // Gefaltet, andere Schreibweise, Kommentar und Version.
+  assert.equal(
+    geprueft(
+      "AUTHENTICATION-RESULTS: MX.Cloudflare.NET 1;",
+      "\tspf=pass smtp.mailfrom=example.org;",
+      " DMARC=Pass (p=reject; dis=none)",
+      "\theader.from=example.org",
+      VON,
+    ),
+    true,
+  );
+  assert.equal(
+    absenderGeprueft(new TextEncoder().encode(`${GUT}\n${VON}\n\nText`).buffer as ArrayBuffer),
+    true,
+  );
+});
+
+const FAELSCHUNGEN: Record<string, string[]> = {
+  "the header is missing": [VON],
+  "another authserv-id": ["Authentication-Results: mx.example.org; dmarc=pass", VON],
+  "an authserv-id that only starts alike": [
+    "Authentication-Results: mx.cloudflare.net.example.org; dmarc=pass",
+    VON,
+  ],
+  "a quoted authserv-id": ['Authentication-Results: "mx.cloudflare.net"; dmarc=pass', VON],
+  "no dmarc result": [`${CF} spf=pass; dkim=pass`, VON],
+  "dmarc=none": [`${CF} dmarc=none`, VON],
+  "dmarc=fail": [`${CF} dmarc=fail`, VON],
+  "contradicting results": [`${CF} dmarc=pass; dmarc=fail`, VON],
+  "a second result without semicolon": [`${CF} dmarc=pass dmarc=fail`, VON],
+  "pass in a comment": [`${CF} dmarc=fail (vorher; dmarc=pass; x)`, VON],
+  "only a comment": [`${CF} spf=pass (a (b); dmarc=pass; x)`, VON],
+  "pass in a reason": [`${CF} spf=fail reason="x; dmarc=pass; y"`, VON],
+  "a reason with an escaped quote": [`${CF} spf=fail reason="x\\"; dmarc=pass; y"`, VON],
+  "pass in another method": [`${CF} dkim=pass header.i=dmarc=pass`, VON],
+  "an unclosed comment": [`${CF} dmarc=pass; spf=pass (`, VON],
+  "no dmarc in the first header, pass in a later one": [`${CF} spf=pass`, GUT, VON],
+  "a later header of the sender": [`${CF} dmarc=fail`, GUT, VON],
+  "a later header after a foreign first one": [
+    "Authentication-Results: mx.example.org; dmarc=fail",
+    GUT,
+    VON,
+  ],
+  "the header only in the body": [VON, "", GUT],
+  "another header name": [`X-${GUT}`, VON],
+  "no From header": [GUT],
+  "two From headers": [GUT, VON, "from: chef@example.com"],
+  "two addresses in From": [GUT, "From: praxis@example.org, chef@example.com"],
+  "From without address": [GUT, "From: Praxis"],
+  "a broken header block": [GUT, VON, "kein Kopf"],
+};
+
+for (const [fall, zeilen] of Object.entries(FAELSCHUNGEN))
+  test(`does not trust the sender with ${fall}`, () => assert.equal(geprueft(...zeilen), false));
+
+test("sends a real JSON boolean, also from the cron", async () => {
+  const { db, roh } = d1();
+  const env = umgebung(db);
+  const aufrufe = dienst(530, 200);
+  const { ctx, fertig } = kontext();
+  await annehmen(mail("mymvz@jnsw.de", `${GUT}\r\n${MIME}`).message, env, ctx);
+  await fertig();
+  await offeneSenden(env);
+  assert.equal(
+    roh.prepare("SELECT absender_geprueft FROM mail_eingang").get()?.absender_geprueft,
+    1,
+  );
+  assert.deepEqual(
+    aufrufe.map((a) => JSON.parse(String(a.init.body)).absender_geprueft),
+    [true, true],
+  );
+});
+
+test("the migration marks older rows as unchecked", () => {
+  const roh = new DatabaseSync(":memory:");
+  roh.exec(migration("0001_mail_eingang.sql"));
+  roh.exec(
+    "INSERT INTO mail_eingang (message_id, empfaenger, absender, datum, projekt, eingegangen)" +
+      " VALUES ('a', 'b', 'c', 'd', 'e', 'f')",
+  );
+  roh.exec(migration("0002_absender_geprueft.sql"));
+  assert.equal(
+    roh.prepare("SELECT absender_geprueft FROM mail_eingang").get()?.absender_geprueft,
+    0,
+  );
+});
+
+test("an unreadable mail is never checked", async () => {
+  const roh = new TextEncoder().encode(`${GUT}\r\n${VON}\r\n\r\nText`).buffer as ArrayBuffer;
+  const e = await eingangAus(null, { from: "a@example.org", to: "b@jnsw.de" }, roh, undefined);
+  assert.equal(e.absender_geprueft, false);
 });

@@ -70,6 +70,14 @@ Eigener Worker (`wrangler.mail-eingang.jsonc`) mit `email()`- und `scheduled()`-
    `abgewiesen` und wird nicht wiederholt. Sonst (Dienst aus, Tunnel weg) bleibt sie `offen`,
    und der Cron alle 15 Minuten schickt bis zu 50 offene erneut.
 
+**Geprüfter Absender:** jw-dev ordnet eine Mail nur dann einem Projekt zu, wenn
+`absender_geprueft` `true` ist. Der Worker setzt das nur bei `dmarc=pass` im ersten Kopf
+`Authentication-Results` mit der authserv-id `mx.cloudflare.net`, keiner anderen
+dmarc-Angabe darin und genau einem `From`-Kopf mit einer Adresse. Kommentare, `reason="…"`
+und spätere Köpfe zählen nicht. Alles andere ist `false`, ebenso Zeilen von vor der
+Migration `0002`. Offen: Dass Email Routing diesen Kopf vor dem Worker und ganz oben setzt,
+ist nicht anhand der Cloudflare-Doku belegt; fehlt er, bleibt jede Mail unzugeordnet.
+
 jw-dev legt daraus eine Kundenanfrage an (Kanal `E-Mail`, Quelle Absender, Titel Betreff,
 Notiz gekürzter Text, Schlüssel aus der Message-ID; doppelte Zustellung legt nichts doppelt
 an). Unzugeordnete Mails stehen dort oben auf der Seite „Anfragen“.
@@ -95,6 +103,10 @@ npx wrangler d1 migrations apply jnsw-mail-eingang --remote --config wrangler.ma
 npx wrangler deploy --config wrangler.mail-eingang.jsonc
 # Secrets setzen (s. o.), dann das Skript unten mit --an-worker jnsw-mail-eingang
 ```
+
+Bei einer neuen Migration gilt: **erst die Migration, dann den Worker ausrollen**
+(`d1 migrations apply`, danach `deploy`). Der neue Worker schreibt die Spalte sofort und
+scheitert ohne sie.
 
 Offene oder abgewiesene Mails ansehen (zeigt keine Inhalte):
 

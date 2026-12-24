@@ -4,6 +4,7 @@
 //   1. Mail lesen (postal-mime): Absender, Empfänger, Betreff, Datum, Message-ID, Text;
 //      von Anhängen nur Name und Größe.
 //   2. Projekt über die Empfängeradresse zuordnen (Variable ZUORDNUNG), sonst „unzugeordnet“.
+//      Ob der Absender geprüft ist (DMARC), steht in den Köpfen: absenderGeprueft().
 //   3. In D1 ablegen (mail_eingang, Status offen), je Message-ID und Empfänger einmal.
 //   4. Eine Kopie an KOPIE_AN weiterleiten (bestätigte Zieladresse in Email Routing), je
 //      Message-ID einmal.
@@ -13,7 +14,7 @@
 //
 // Kundenmails können personenbezogene Daten enthalten: Sie stehen nur in D1 und in jw-dev.
 // Logs nennen nie Adresse, Betreff oder Text, nur die Zeilen-ID in D1 und HTTP-Status.
-import PostalMime from "postal-mime";
+import PostalMime, { addressParser } from "postal-mime";
 
 export const UNZUGEORDNET = "unzugeordnet";
 const TEXT_MAX = 50_000; // jw-dev kürzt weiter; D1 hält die Zeile klein
@@ -72,6 +73,8 @@ export type Eingang = {
   text: string;
   projekt: string;
   anhaenge: Anhang[];
+  /** Nur bei true ordnet jw-dev die Mail einem Projekt zu. */
+  absender_geprueft: boolean;
 };
 
 type Zeile = {
@@ -84,6 +87,7 @@ type Zeile = {
   text: string;
   projekt: string;
   anhaenge: string;
+  absender_geprueft: number;
 };
 
 type Mailbox = { name?: string; address?: string; group?: Mailbox[] };
@@ -142,6 +146,88 @@ export function htmlZuText(html: string): string {
     .trim();
 }
 
+/** Die Kopfzeilen (bis zur ersten Leerzeile), entfaltet, in ihrer Reihenfolge. */
+function koepfe(roh: ArrayBuffer): { name: string; wert: string }[] | null {
+  const bytes = new Uint8Array(roh);
+  let ende = 0;
+  while (ende < bytes.length) {
+    const umbruch = bytes.indexOf(10, ende);
+    const naechste = umbruch < 0 ? bytes.length : umbruch + 1;
+    const laenge = (umbruch < 0 ? bytes.length : umbruch) - ende;
+    if (laenge === 0 || (laenge === 1 && bytes[ende] === 13)) break;
+    ende = naechste;
+  }
+  const liste: { name: string; wert: string }[] = [];
+  for (const z of new TextDecoder().decode(bytes.subarray(0, ende)).split(/\r?\n/)) {
+    if (!z) continue;
+    if (z[0] === " " || z[0] === "\t") {
+      const vorige = liste.at(-1);
+      if (!vorige) return null;
+      vorige.wert += z;
+      continue;
+    }
+    const doppelpunkt = z.indexOf(":");
+    if (doppelpunkt < 1) return null;
+    liste.push({
+      name: z.slice(0, doppelpunkt).trim().toLowerCase(),
+      wert: z.slice(doppelpunkt + 1),
+    });
+  }
+  return liste;
+}
+
+/**
+ * Authentication-Results an den Semikolons teilen. Kommentare und Text in Anführungszeichen
+ * stammen teils vom Absender und fallen weg; bleibt eines davon offen, gilt nichts (null).
+ */
+function abschnitte(wert: string): string[] | null {
+  const teile = [""];
+  let tiefe = 0;
+  let zitat = false;
+  for (let i = 0; i < wert.length; i++) {
+    const c = wert[i];
+    if ((zitat || tiefe > 0) && c === "\\") i++;
+    else if (zitat) zitat = c !== '"';
+    else if (c === "(") tiefe++;
+    else if (tiefe > 0) {
+      if (c === ")" && --tiefe === 0) teile[teile.length - 1] += " ";
+    } else if (c === '"') {
+      zitat = true;
+      teile[teile.length - 1] += '""';
+    } else if (c === ";") teile.push("");
+    else {
+      teile[teile.length - 1] += c;
+      continue;
+    }
+  }
+  return tiefe === 0 && !zitat ? teile : null;
+}
+
+/**
+ * Ist der Absender geprüft? Nur bei dmarc=pass im ersten Kopf Authentication-Results, dessen
+ * authserv-id mx.cloudflare.net ist, und genau einem From-Kopf mit genau einer Adresse.
+ * Alle weiteren Authentication-Results können vom Absender stammen und zählen nie.
+ */
+export function absenderGeprueft(roh: ArrayBuffer): boolean {
+  const alle = koepfe(roh);
+  if (!alle) return false;
+
+  const von = alle.filter((k) => k.name === "from");
+  if (von.length !== 1) return false;
+  const adressen = addressParser(von[0].wert.trim()) as Mailbox[];
+  if (adressen.length !== 1 || !adressen[0].address?.includes("@")) return false;
+
+  const erster = alle.find((k) => k.name === "authentication-results");
+  const teile = erster && abschnitte(erster.wert);
+  if (!teile) return false;
+  const [dienst, ...ergebnisse] = teile.map((t) => t.trim().toLowerCase());
+  if (!/^mx\.cloudflare\.net(\s+1)?$/.test(dienst)) return false;
+
+  const dmarc = /(?:^|\s)dmarc\s*(?:\/\s*\d+\s*)?=\s*([^\s]*)/g;
+  const angaben = ergebnisse.flatMap((t) => [...t.matchAll(dmarc)]);
+  return ergebnisse.some((t) => /^dmarc\s*[/=]/.test(t)) && angaben.every((a) => a[1] === "pass");
+}
+
 function groesse(inhalt: ArrayBuffer | Uint8Array | string): number {
   return typeof inhalt === "string" ? new TextEncoder().encode(inhalt).length : inhalt.byteLength;
 }
@@ -177,6 +263,7 @@ export async function eingangAus(
       name: zeile(a.filename, 200) || "ohne Namen",
       groesse: groesse(a.content),
     })),
+    absender_geprueft: mail !== null && absenderGeprueft(roh),
   };
 }
 
@@ -185,7 +272,7 @@ export async function speichern(db: D1, e: Eingang, jetzt = new Date()): Promise
   const ergebnis = await db
     .prepare(
       "INSERT OR IGNORE INTO mail_eingang (message_id, empfaenger, absender, betreff, datum, text, projekt," +
-        " anhaenge, eingegangen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " anhaenge, eingegangen, absender_geprueft) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(
       e.message_id,
@@ -197,6 +284,7 @@ export async function speichern(db: D1, e: Eingang, jetzt = new Date()): Promise
       e.projekt,
       JSON.stringify(e.anhaenge),
       jetzt.toISOString(),
+      e.absender_geprueft ? 1 : 0,
     )
     .run();
   return ergebnis.meta.changes > 0;
@@ -232,6 +320,7 @@ function nachricht(z: Zeile): Eingang {
     text: z.text,
     projekt: z.projekt,
     anhaenge: JSON.parse(z.anhaenge) as Anhang[],
+    absender_geprueft: z.absender_geprueft === 1,
   };
 }
 
@@ -272,7 +361,8 @@ export async function senden(env: Env, z: Zeile, jetzt = new Date()): Promise<st
   return neu;
 }
 
-const SPALTEN = "id, message_id, empfaenger, absender, betreff, datum, text, projekt, anhaenge";
+const SPALTEN =
+  "id, message_id, empfaenger, absender, betreff, datum, text, projekt, anhaenge, absender_geprueft";
 
 /** Die offenen Mails (älteste zuerst) erneut an jw-dev; Antwort: Zahl je neuem Status. */
 export async function offeneSenden(env: Env, jetzt = new Date()): Promise<Record<string, number>> {
@@ -317,6 +407,8 @@ export async function annehmen(message: EingehendeMail, env: Env, ctx: Kontext):
   )
     .bind(e.message_id, e.an)
     .first<Zeile>();
+  if (z && !z.absender_geprueft)
+    console.log(`mail_eingang ${z.id}: Absender nicht geprüft (kein dmarc=pass von Cloudflare).`);
   if (z) ctx.waitUntil(senden(env, z));
 }
 
