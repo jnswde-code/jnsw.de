@@ -24,7 +24,7 @@ npm run build
 npm test
 ```
 
-`npm run dev` startet die lokale vinext-Entwicklung. `npm run build` erzeugt den Produktions-Build. `npm test` führt die verlässlichen Node-Unit-Tests aus; Worker-Render-Integrationstests werden erst mit einer Cloudflare-kompatiblen Testlaufzeit ergänzt.
+`npm run dev` startet die lokale vinext-Entwicklung. `npm run build` erzeugt den Produktions-Build. `npm test` baut die Anwendung und führt danach die Node-Unit-Tests aus. Wer bereits einen aktuellen Build hat, kann wie die CI mit `npm run test:unit` direkt die Tests starten. Worker-Render-Integrationstests werden erst mit einer Cloudflare-kompatiblen Testlaufzeit ergänzt.
 
 ## Qualitätsworkflow
 
